@@ -25,7 +25,8 @@ export const staggerContainerVariants: Variants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.045,
+      staggerChildren: 0.07,
+      delayChildren: 0.06,
     },
   },
 }
@@ -33,12 +34,14 @@ export const staggerContainerVariants: Variants = {
 export const cardRiseVariants: Variants = {
   hidden: {
     opacity: 0,
-    y: 12,
+    y: 28,
+    scale: 0.94,
   },
   visible: {
     opacity: 1,
     y: 0,
-    transition: calmTransition(CALM_DURATION.base),
+    scale: 1,
+    transition: calmTransition(0.42),
   },
 }
 
@@ -85,17 +88,20 @@ export const todayRowVariants: Variants = {
 export const pageTransitionVariants: Variants = {
   initial: {
     opacity: 0,
-    y: 8,
+    y: 24,
+    scale: 0.975,
   },
   animate: {
     opacity: 1,
     y: 0,
-    transition: calmTransition(0.22),
+    scale: 1,
+    transition: calmTransition(0.38),
   },
   exit: {
     opacity: 0,
-    y: -6,
-    transition: calmTransition(0.15),
+    y: -12,
+    scale: 0.985,
+    transition: calmTransition(0.18),
   },
 }
 

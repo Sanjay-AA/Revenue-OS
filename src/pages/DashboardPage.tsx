@@ -446,8 +446,16 @@ export function DashboardPage() {
       </motion.section>
 
       {/* Row 2: Lead Status by Stage + Pipeline by Plan */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="rounded-[20px] border border-border bg-card p-5 lg:col-span-6 space-y-4">
+      <motion.div
+        variants={staggerContainerVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+      >
+        <motion.section
+          variants={cardRiseVariants}
+          className="rounded-[20px] border border-border bg-card p-5 lg:col-span-6 space-y-4"
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-foreground">
               Lead Status by Stage
@@ -484,9 +492,12 @@ export function DashboardPage() {
               )
             })}
           </div>
-        </section>
+        </motion.section>
 
-        <section className="rounded-[20px] border border-border bg-card p-5 lg:col-span-6 flex flex-col justify-between space-y-4">
+        <motion.section
+          variants={cardRiseVariants}
+          className="rounded-[20px] border border-border bg-card p-5 lg:col-span-6 flex flex-col justify-between space-y-4"
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-foreground">
               Pipeline by Plan
@@ -526,12 +537,20 @@ export function DashboardPage() {
               )
             })}
           </div>
-        </section>
-      </div>
+        </motion.section>
+      </motion.div>
 
       {/* Row 3: Leads by State (Donut) + Conversion Velocity */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="rounded-[20px] border border-border bg-card p-5 lg:col-span-5 flex flex-col justify-between space-y-4">
+      <motion.div
+        variants={staggerContainerVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+      >
+        <motion.section
+          variants={cardRiseVariants}
+          className="rounded-[20px] border border-border bg-card p-5 lg:col-span-5 flex flex-col justify-between space-y-4"
+        >
           <h2 className="text-[16px] font-semibold text-foreground">
             Leads by State
           </h2>
@@ -594,9 +613,12 @@ export function DashboardPage() {
               </div>
             </>
           )}
-        </section>
+        </motion.section>
 
-        <section className="rounded-[20px] border border-border bg-card p-5 lg:col-span-7 flex flex-col justify-between space-y-4">
+        <motion.section
+          variants={cardRiseVariants}
+          className="rounded-[20px] border border-border bg-card p-5 lg:col-span-7 flex flex-col justify-between space-y-4"
+        >
           <h2 className="text-[16px] font-semibold text-foreground">
             Conversion Velocity
           </h2>
@@ -633,12 +655,20 @@ export function DashboardPage() {
               {velocityRows.hasData ? `${velocityRows.winRate}%` : '—'}
             </span>
           </div>
-        </section>
-      </div>
+        </motion.section>
+      </motion.div>
 
       {/* Row 4: Rep Leaderboard + Claim & Revenue Analytics */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="rounded-[20px] border border-border bg-card p-5 lg:col-span-5 space-y-3">
+      <motion.div
+        variants={staggerContainerVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+      >
+        <motion.section
+          variants={cardRiseVariants}
+          className="rounded-[20px] border border-border bg-card p-5 lg:col-span-5 space-y-3"
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-foreground">
               Rep Leaderboard
@@ -674,9 +704,12 @@ export function DashboardPage() {
               </div>
             ))}
           </div>
-        </section>
+        </motion.section>
 
-        <section className="rounded-[20px] border border-border bg-card p-5 lg:col-span-7 flex flex-col justify-between space-y-4">
+        <motion.section
+          variants={cardRiseVariants}
+          className="rounded-[20px] border border-border bg-card p-5 lg:col-span-7 flex flex-col justify-between space-y-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[16px] font-semibold text-foreground">
               Claim &amp; Revenue Analytics
@@ -717,8 +750,8 @@ export function DashboardPage() {
               })}
             </div>
           </div>
-        </section>
-      </div>
+        </motion.section>
+      </motion.div>
 
       {/* Row 5: Urgent Callback Alarms / Hot Deals */}
       <section className="rounded-[20px] border border-border bg-card overflow-hidden">

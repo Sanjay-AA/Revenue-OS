@@ -176,9 +176,9 @@ export function Sidebar() {
   return (
     <>
       <motion.aside
-        initial={false}
-        animate={{ width: sidebarCollapsed ? 68 : 232 }}
-        transition={calmTransition(CALM_DURATION.base)}
+        initial={{ x: -36, opacity: 0, scale: 0.96 }}
+        animate={{ x: 0, opacity: 1, scale: 1, width: sidebarCollapsed ? 68 : 232 }}
+        transition={calmTransition(0.42)}
         className="relative hidden md:flex h-full md:my-3 md:ml-3 md:h-[calc(100%-24px)] md:rounded-[22px] shrink-0 flex-col border border-white/80 bg-white/75 backdrop-blur-md shadow-[0_8px_30px_rgba(15,23,42,0.05)] dark:my-0 dark:ml-0 dark:h-full dark:rounded-none dark:border-y-0 dark:border-l-0 dark:border-r dark:border-border dark:bg-card/85 dark:shadow-none select-none"
       >
         {/* Top: Brand Text + Collapse */}

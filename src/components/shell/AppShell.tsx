@@ -5,6 +5,7 @@ import { useLocation, useOutlet } from 'react-router-dom'
 import { AssociateSignInModal } from '@/components/attendance/AssociateSignInModal'
 import { AddCollegeDialog } from '@/components/shell/AddCollegeDialog'
 import { CommandSearchDialog } from '@/components/shell/CommandSearchDialog'
+import { LoginInteractiveBg } from '@/components/shell/LoginInteractiveBg'
 import { Sidebar } from '@/components/shell/Sidebar'
 import { TopBar } from '@/components/shell/TopBar'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ export function AppShell() {
   const [loginEmail, setLoginEmail] = useState('sanjay@aivi.ai')
   const [loginPassword, setLoginPassword] = useState('••••••••••••')
   const [showLoginPassword, setShowLoginPassword] = useState(false)
+  const [bgOffset, setBgOffset] = useState({ x: 0, y: 0 })
   const location = useLocation()
   const outlet = useOutlet()
 
@@ -38,15 +40,18 @@ export function AppShell() {
 
   if (signedOut) {
     return (
-      <div className="app-ambient-bg relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-6">
-        {/* Subtle concentric orbital rings matching reference */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-[460px] w-[460px] rounded-full border border-foreground/[0.04]" />
-          <div className="absolute h-[680px] w-[680px] rounded-full border border-foreground/[0.03]" />
-        </div>
+      <div
+        onMouseMove={(e) => {
+          const x = (e.clientX / window.innerWidth - 0.5) * 2
+          const y = (e.clientY / window.innerHeight - 0.5) * 2
+          setBgOffset({ x, y })
+        }}
+        className="app-ambient-bg relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-6"
+      >
+        <LoginInteractiveBg offset={bgOffset} />
 
         {/* Top-left brand mark */}
-        <div className="absolute left-6 top-6">
+        <div className="absolute left-6 top-6 z-20">
           <span className="text-[18px] font-bold tracking-tight text-foreground">
             Revenue <span className="brand-gradient-text">OS</span>
           </span>
@@ -57,7 +62,7 @@ export function AppShell() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={calmTransition(CALM_DURATION.base)}
-          className="relative z-10 w-full max-w-[400px] overflow-hidden rounded-[26px] border border-white/80 bg-card p-7 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+          className="relative z-20 w-full max-w-[400px] overflow-hidden rounded-[26px] border border-white/80 bg-card p-7 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
         >
           {/* Soft top aura inside card */}
           <div

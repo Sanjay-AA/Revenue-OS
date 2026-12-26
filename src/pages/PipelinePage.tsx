@@ -302,14 +302,20 @@ export function PipelinePage() {
       </div>
 
       {/* Chevron Stage Stepper (#1 - #8, filled to container, no horizontal scroll) */}
-      <div className="rounded-[20px] border border-border bg-card p-2 shadow-2xs">
+      <motion.div
+        variants={staggerContainerVariants}
+        initial="hidden"
+        animate="visible"
+        className="rounded-[20px] border border-border bg-card p-2 shadow-2xs"
+      >
         <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-8">
           {stages.map((stage, index) => {
             const count = filteredLeads.filter((l) => l.stage === stage.id).length
             const active = highlightedStage === stage.id
             return (
-              <button
+              <motion.button
                 key={stage.id}
+                variants={cardRiseVariants}
                 type="button"
                 onClick={() => scrollToStage(stage.id)}
                 style={{
@@ -333,22 +339,28 @@ export function PipelinePage() {
                 <span className="mt-1.5 truncate text-[12px] font-semibold leading-tight text-white">
                   {stage.label}
                 </span>
-              </button>
+              </motion.button>
             )
           })}
         </div>
-      </div>
+      </motion.div>
 
       {/* 8-Column Kanban Board (300px columns, matching the 8 stages only) */}
-      <div className="flex gap-4 overflow-x-auto pb-4">
+      <motion.div
+        variants={staggerContainerVariants}
+        initial="hidden"
+        animate="visible"
+        className="flex gap-4 overflow-x-auto pb-4"
+      >
         {stages.map((stage) => {
           const stageLeads = filteredLeads.filter((l) => l.stage === stage.id)
           const isDropTarget = dragOverStage === stage.id
           const isHighlighted = highlightedStage === stage.id
 
           return (
-            <div
+            <motion.div
               key={stage.id}
+              variants={cardRiseVariants}
               ref={(el) => {
                 columnRefs.current[stage.id] = el
               }}
@@ -400,10 +412,10 @@ export function PipelinePage() {
                   ))
                 )}
               </div>
-            </div>
+            </motion.div>
           )
         })}
-      </div>
+      </motion.div>
 
       {/* Lead Drawer */}
       <LeadDrawer

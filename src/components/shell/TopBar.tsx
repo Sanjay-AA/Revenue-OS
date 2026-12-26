@@ -1,9 +1,11 @@
 import { Bell, ChevronRight, Menu, Plus, Search } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context/AppContext'
 import { PAGE_TITLES } from '@/data/mockData'
+import { calmTransition } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 export function TopBar() {
@@ -25,7 +27,12 @@ export function TopBar() {
       : (PAGE_TITLES[pathname] ?? 'Revenue OS')
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-transparent px-4 sm:px-6">
+    <motion.header
+      initial={{ y: -20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={calmTransition(0.38)}
+      className="flex h-14 shrink-0 items-center justify-between gap-3 bg-transparent px-4 sm:px-6"
+    >
       {/* Breadcrumb */}
       <div className="flex min-w-0 items-center gap-2">
         <Button
@@ -129,6 +136,6 @@ export function TopBar() {
           <span className="sm:hidden">Add</span>
         </Button>
       </div>
-    </header>
+    </motion.header>
   )
 }
