@@ -147,7 +147,7 @@ export function Sidebar() {
       >
         <div className="side-heading">
           <button type="button" onClick={()=>setSignedOut(true)} className="side-name" aria-label="Choose workspace">
-            Revenue <span className="text-primary">OS</span>
+            <img src="/favicon.svg" width="26" height="26" alt="" className="inline-block align-middle shrink-0"/> Revenue <span className="text-primary">OS</span>
           </button>
           <button
             type="button"
@@ -268,7 +268,7 @@ export function Sidebar() {
             >
               <div className="flex h-14 items-center justify-between border-b border-border px-4">
                 <p className="text-[17px] font-bold text-foreground">
-                  Revenue <span className="brand-gradient-text">OS</span>
+                  <img src="/favicon.svg" width="26" height="26" alt="" className="inline-block align-middle shrink-0"/> Revenue <span className="brand-gradient-text">OS</span>
                 </p>
                 <button
                   type="button"

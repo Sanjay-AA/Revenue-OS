@@ -1,4 +1,4 @@
-import { ArrowRight, GraduationCap, ShieldCheck, Layers, Eye, EyeOff, Lock, Mail, RotateCcw, X } from 'lucide-react'
+import { ArrowRight, GraduationCap, ShieldCheck, Eye, EyeOff, Lock, Mail, RotateCcw, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useOutlet } from 'react-router-dom'
@@ -111,7 +111,7 @@ export function AppShell() {
                 <div className="entry-badge">{selected==='aivi-campus-os'?<GraduationCap/>:<ShieldCheck/>}</div>
               </div>
               <div className="entry-content">
-                <Link to="/" className="site-brand"><Layers size={22}/>Revenue OS</Link>
+                <Link to="/" className="site-brand"><img src="/favicon.svg" width="26" height="26" alt="" className="inline-block align-middle shrink-0"/>Revenue OS</Link>
                 <div className="entry-inner">
                   <h1>{account?'Sign in with email':'Choose your workspace'}</h1>
                   <p>{account?'Demo access only. Use sample credentials.':'Sign in to your team’s pipeline.'}</p>

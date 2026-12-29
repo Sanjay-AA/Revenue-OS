@@ -54,7 +54,7 @@ export function TopBar() {
               <span className="truncate">{activeWorkspace.name}</span><ChevronsUpDown size={14}/>
               <span aria-hidden="true">›</span><strong>{current && title(current)}</strong>
             </span>}
-            <p className="text-base font-bold tracking-tight whitespace-nowrap">Revenue<span className="text-primary">OS</span><ChevronsUpDown className="ml-1 inline text-muted-foreground" size={14}/></p>
+            <p className="text-base font-bold tracking-tight whitespace-nowrap"><img src="/favicon.svg" width="26" height="26" alt="" className="inline-block align-middle shrink-0"/> Revenue<span className="text-primary">OS</span><ChevronsUpDown className="ml-1 inline text-muted-foreground" size={14}/></p>
             <p className="hidden truncate text-xs text-muted-foreground sm:block">{activeWorkspace.name} · {role}</p>
           </button>
         </div>

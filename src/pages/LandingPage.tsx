@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, CalendarClock, ChartNoAxesCombined, PhoneCall, Plus, Layers, CheckCircle2 } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, CalendarClock, ChartNoAxesCombined, PhoneCall, Plus, CheckCircle2 } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -90,7 +90,7 @@ export function LandingPage() {
   const scale = useTransform(scrollYProgress,[0,.32,.65,1],[1,1.38,1.08,1.4])
   return <div className="revenue-site">
     <header className="site-nav">
-      <a href="#home" className="site-brand"><Layers size={22}/>Revenue OS</a>
+      <a href="#home" className="site-brand"><img src="/favicon.svg" width="26" height="26" alt="" className="inline-block align-middle shrink-0"/>Revenue OS</a>
       <nav>{['Benefits','Walkthrough','Workspaces','FAQ'].map(t=><a key={t} href={'#'+t.toLowerCase()}>{t}</a>)}</nav>
       <Link className="site-button" to="/login">Sign in <ArrowUpRight size={16}/></Link>
     </header>
@@ -122,7 +122,7 @@ export function LandingPage() {
     <section id="faq">
       <h2>Still have<br/><em>questions?</em></h2>
       <div>{questions.map(([q,a])=><details key={q}><summary>{q}<Plus size={19}/></summary><p>{a}</p></details>)}</div>
-      <footer><a className="site-brand" href="#home"><Layers/>Revenue OS</a><Link className="site-button" to="/login">Open your workspace <ArrowUpRight size={16}/></Link></footer>
+      <footer><a className="site-brand" href="#home"><img src="/favicon.svg" width="26" height="26" alt="" className="inline-block align-middle shrink-0"/>Revenue OS</a><Link className="site-button" to="/login">Open your workspace <ArrowUpRight size={16}/></Link></footer>
     </section>
   </div>
 }
