@@ -28,10 +28,10 @@ export function CommandSearchDialog() {
     () =>
       NAV_ITEMS.filter((item) => {
         if (item.adminOnly && role !== 'Admin') return false
-        const label = item.id === 'deals-mou' ? workspaceLabels.dealsLabel : item.label
+        const label = item.id === 'leads' ? workspaceLabels.entityPlural : item.id === 'deals-mou' ? workspaceLabels.dealsLabel : item.label
         return label.toLowerCase().includes(trimmed)
       }),
-    [role, workspaceLabels.dealsLabel, trimmed]
+    [role, workspaceLabels.entityPlural, workspaceLabels.dealsLabel, trimmed]
   )
 
   const filteredLeads = useMemo(() => {
@@ -118,7 +118,7 @@ export function CommandSearchDialog() {
                     className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   >
                     <span className="font-medium">
-                      {item.id === 'deals-mou' ? workspaceLabels.dealsLabel : item.label}
+                      {item.id === 'leads' ? workspaceLabels.entityPlural : item.id === 'deals-mou' ? workspaceLabels.dealsLabel : item.label}
                     </span>
                     <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                       <ArrowRight size={14} strokeWidth={1.5} />

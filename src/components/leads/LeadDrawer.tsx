@@ -15,13 +15,16 @@ import {
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { LastCallCard } from '@/components/calls/LastCallCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { GlassSelect } from '@/components/ui/glass-select'
+import { StageGuideTooltip } from '@/components/ux/UxHelpers'
 import { useApp } from '@/context/AppContext'
 import { formatDuration, formatINR } from '@/lib/format'
 import { drawerBackdropVariants, drawerPanelVariants } from '@/lib/motion'
+import { getLeadDaysInStage } from '@/lib/uxAnalytics'
 import { cn } from '@/lib/utils'
 import type { CampusPlanId, CollegeTier, Lead, StageId } from '@/types/app'
 
@@ -55,6 +58,7 @@ export function LeadDrawer({
     showToast,
     workspaceLabels,
   } = useApp()
+  const navigate = useNavigate()
 
   const [activeTab, setActiveTab] = useState<DrawerTabId>('overview')
   const [editStage, setEditStage] = useState<StageId>(1)
@@ -280,6 +284,47 @@ export function LeadDrawer({
 
             {/* Scrollable Content */}
             <div className="flex-1 space-y-5 overflow-y-auto p-6">
+              {/* 3-Line Deal Story */}
+              <div className="rounded-[16px] border border-border bg-muted/35 p-4 space-y-2 text-[13px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Deal story
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <StageGuideTooltip
+                      stageId={lead.stage}
+                      stageLabel={getStage(lead.stage).label}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false)
+                        navigate(`/playbook?stage=${lead.stage}`)
+                      }}
+                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      Playbook script →
+                    </button>
+                  </div>
+                </div>
+                <p className="text-foreground">
+                  <span className="font-semibold">Where we are:</span>{' '}
+                  {getStage(lead.stage).label} · {getLeadDaysInStage(lead, callLogs)}d in stage · Owned by {lead.rep}
+                </p>
+                <p className="text-foreground">
+                  <span className="font-semibold">Last decision:</span>{' '}
+                  {lastCall
+                    ? `${lastCall.outcome} — ${lastCall.decision}`
+                    : 'No calls logged yet'}
+                </p>
+                <p className="text-foreground">
+                  <span className="font-semibold">Next step:</span>{' '}
+                  {lastCall?.nextStep
+                    ? `${lastCall.nextStep} (due ${lead.nextCallback})`
+                    : `Callback scheduled for ${lead.nextCallback}`}
+                </p>
+              </div>
+
               {/* First Block: Reusable Last Call Card */}
               <LastCallCard
                 call={lastCall}

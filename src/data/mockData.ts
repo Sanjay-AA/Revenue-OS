@@ -13,14 +13,17 @@ import type {
 } from '@/types/app'
 
 export const STAGES: StageDefinition[] = [
-  { id: 1, label: 'Start', shortLabel: 'Start', color: '#1CC8D8', category: 'early' },
-  { id: 2, label: 'Follow-up Call', shortLabel: 'Follow-up Call', color: '#1677FF', category: 'early' },
-  { id: 3, label: 'Email Sent', shortLabel: 'Email Sent', color: '#9B51E0', category: 'early' },
-  { id: 4, label: 'Scheduled Demo', shortLabel: 'Scheduled Demo', color: '#F97316', category: 'demo' },
-  { id: 5, label: 'Warm Lead', shortLabel: 'Warm Lead', color: '#F59E0B', category: 'demo' },
-  { id: 6, label: 'MOU Signing', shortLabel: 'MOU Signing', color: '#F43F5E', category: 'mou' },
-  { id: 7, label: 'Closed / Pilot Live', shortLabel: 'Closed / Pilot Live', color: '#10B981', category: 'closing' },
-  { id: 8, label: 'Not Interested', shortLabel: 'Not Interested', color: '#64748B', category: 'inactive' },
+  { id: 0, label: 'Not Interested', shortLabel: 'Not Interested', color: '#64748B', category: 'inactive' },
+  { id: 1, label: 'Start', shortLabel: 'Start', color: '#0EA5E9', category: 'early' },
+  { id: 2, label: 'Follow-up', shortLabel: 'Follow-up', color: '#2563EB', category: 'early' },
+  { id: 3, label: 'Email Sent', shortLabel: 'Email Sent', color: '#7C3AED', category: 'early' },
+  { id: 4, label: 'Scheduling Demo', shortLabel: 'Scheduling Demo', color: '#8B5CF6', category: 'demo' },
+  { id: 5, label: 'Scheduled Demo', shortLabel: 'Scheduled Demo', color: '#F97316', category: 'demo' },
+  { id: 6, label: 'MOU Sent', shortLabel: 'MOU Sent', color: '#F59E0B', category: 'mou' },
+  { id: 7, label: 'Follow-up MOU Sent', shortLabel: 'Follow-up MOU', color: '#F43F5E', category: 'mou' },
+  { id: 8, label: 'MOU Signed', shortLabel: 'MOU Signed', color: '#10B981', category: 'closing' },
+  { id: 9, label: 'Free Pilot Session', shortLabel: 'Free Pilot', color: '#059669', category: 'closing' },
+  { id: 10, label: 'Final Stage', shortLabel: 'Final Stage', color: '#047857', category: 'closing' },
 ]
 
 export const CAMPUS_PLANS: PlanDefinition[] = [
@@ -124,6 +127,8 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { id: 'today', label: 'Today', path: '/today', section: 'WORK' },
   { id: 'pipeline', label: 'Pipeline', path: '/pipeline', section: 'WORK' },
   { id: 'leads', label: 'Leads', path: '/leads', section: 'WORK' },
+  { id: 'calls', label: 'Call log', path: '/calls', section: 'WORK' },
+  { id: 'meetings', label: 'Meetings', path: '/meetings', section: 'WORK' },
   { id: 'demos', label: 'Demos', path: '/demos', section: 'WORK' },
   { id: 'deals-mou', label: 'Deals & MOU', path: '/deals-mou', section: 'WORK' },
   { id: 'dashboard', label: 'Dashboard', path: '/dashboard', section: 'INSIGHTS' },
@@ -134,6 +139,8 @@ export const NAV_ITEMS: NavItemConfig[] = [
 ]
 
 export const PAGE_TITLES: Record<string, string> = {
+  '/calls': 'Call log',
+  '/meetings': 'Meetings',
   '/today': 'Today',
   '/pipeline': 'Pipeline',
   '/leads': 'Leads',

@@ -1,3 +1,6 @@
+import { LandingPage } from '@/pages/LandingPage'
+import { CallsPage } from '@/pages/CallsPage'
+import { MeetingsPage } from '@/pages/MeetingsPage'
 import { MotionConfig } from 'motion/react'
 import React from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -35,8 +38,11 @@ export function App() {
       <AppProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<LandingPage />} />
             <Route element={<AppShell />}>
-              <Route index element={<RoleHomeRedirect />} />
+              <Route path="/login" element={null} />
+              <Route path="/calls" element={<CallsPage />} />
+              <Route path="/meetings" element={<MeetingsPage />} />
               <Route path="/today" element={<TodayPage />} />
               <Route path="/pipeline" element={<PipelinePage />} />
               <Route path="/leads" element={<LeadsPage />} />

@@ -1,90 +1,139 @@
-import { Eye, EyeOff, Lock, LogIn, Mail, RotateCcw, X } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
-import React, { useState } from 'react'
-import { useLocation, useOutlet } from 'react-router-dom'
+import { ArrowRight, GraduationCap, ShieldCheck, Layers, Eye, EyeOff, Lock, Mail, RotateCcw, X } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { AssociateSignInModal } from '@/components/attendance/AssociateSignInModal'
 import { AddCollegeDialog } from '@/components/shell/AddCollegeDialog'
 import { CommandSearchDialog } from '@/components/shell/CommandSearchDialog'
-import { LoginInteractiveBg } from '@/components/shell/LoginInteractiveBg'
+import type { WorkspaceId } from '@/types/app'
+import { GlassRibbon } from './GlassRibbon'
+import { WORKSPACES } from '@/data/mockData'
 import { Sidebar } from '@/components/shell/Sidebar'
 import { TopBar } from '@/components/shell/TopBar'
 import { Button } from '@/components/ui/button'
+import { OnboardingTourModal } from '@/components/ux/UxHelpers'
 import { useApp } from '@/context/AppContext'
-import { CALM_DURATION, calmTransition, pageTransitionVariants } from '@/lib/motion'
+import { CALM_DURATION, calmTransition } from '@/lib/motion'
+
+const images: Record<WorkspaceId, string> = {
+  'aivi-campus-os': '/campus-glass.svg',
+  'hackmywebsite-io': '/security-glass.svg',
+}
+
+function RouteCards({ children, entering }: React.PropsWithChildren<{ entering: boolean }>) {
+  const root = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  useLayoutEffect(() => {
+    if (reduced || !root.current) return
+    const selector = '.glass, .bg-card, .brand-gradient, .pipeline-lane'
+    const panels = Array.from(root.current.querySelectorAll<HTMLElement>(selector))
+      .filter(el => {
+        // Leave child controls and Motion-managed groups to their own transitions.
+        if (el.closest('[data-stagger], .fixed') || el.parentElement?.closest(selector)) return false
+        if (el.matches('button:not(.stage-total,.glass-action,[class*="rounded-[20px]"]),input,select,span')) return false
+        const rect = el.getBoundingClientRect()
+        return rect.width > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth && rect.right > 0
+      })
+    const animations = panels.map((panel, index) => panel.animate([
+      { opacity: 0, translate: '0 20px', scale: '.955', easing: 'cubic-bezier(.18,.72,.26,1)' },
+      { opacity: 1, translate: '0 -2px', scale: '1.007', offset: .68, easing: 'ease-in-out' },
+      { opacity: 1, translate: '0 0', scale: '1' },
+    ], {
+      duration: 540,
+      delay: (entering ? 235 : 0) + Math.min(index, 9) * 32,
+      fill: 'backwards',
+    }))
+    return () => animations.forEach(animation => animation.cancel())
+  },[reduced])
+  return <div className="route-cards" ref={root}>{children}</div>
+}
 
 export function AppShell() {
-  const { signedOut, setSignedOut, toast, dismissToast, showToast } = useApp()
+  const { signedOut, setSignedOut, workspaceId, setWorkspaceId, setPageFilter, toast, dismissToast, setCommandOpen, setMobileMenuOpen } = useApp()
   const [loginEmail, setLoginEmail] = useState('sanjay@aivi.ai')
   const [loginPassword, setLoginPassword] = useState('••••••••••••')
   const [showLoginPassword, setShowLoginPassword] = useState(false)
-  const [bgOffset, setBgOffset] = useState({ x: 0, y: 0 })
+  const [preview,setPreview] = useState<WorkspaceId | null>(null)
+  const [account,setAccount] = useState(false)
+  const navigate = useNavigate()
+  const reduced = useReducedMotion()
   const location = useLocation()
   const outlet = useOutlet()
 
-  const handleMockLogin = (e: React.FormEvent) => {
-    e.preventDefault()
+  const choosing = signedOut || location.pathname === '/login'
+  const wasChoosing = useRef(choosing)
+  useLayoutEffect(() => { wasChoosing.current = choosing }, [choosing])
+  const team = new URLSearchParams(location.search).get('team')
+  const selected = choosing ? preview ?? (team === 'security' ? 'hackmywebsite-io' : team === 'campus' ? 'aivi-campus-os' : workspaceId) : workspaceId
+
+  function enter(id:WorkspaceId) {
+    setWorkspaceId(id)
+    setPageFilter('pipeline','view','board',id)
     setSignedOut(false)
-    showToast({
-      title: 'Signed in',
-      description: `Welcome back, ${loginEmail || 'Sanjay Kumar'}`,
-    })
+    setPreview(null)
+    setAccount(false)
+    dismissToast()
+    setMobileMenuOpen(false)
+    setCommandOpen(false)
+    setLoginPassword('••••••••••••')
+    navigate('/pipeline', {replace:true})
   }
 
-  const handleGoogleLogin = () => {
-    setSignedOut(false)
-    showToast({
-      title: 'Signed in with Google',
-      description: 'Mock Google workspace session active.',
-    })
-  }
-
-  if (signedOut) {
-    return (
-      <div
-        onMouseMove={(e) => {
-          const x = (e.clientX / window.innerWidth - 0.5) * 2
-          const y = (e.clientY / window.innerHeight - 0.5) * 2
-          setBgOffset({ x, y })
-        }}
-        className="app-ambient-bg relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-6"
-      >
-        <LoginInteractiveBg offset={bgOffset} />
-
-        {/* Top-left brand mark */}
-        <div className="absolute left-6 top-6 z-20">
-          <span className="text-[18px] font-bold tracking-tight text-foreground">
-            Revenue <span className="brand-gradient-text">OS</span>
-          </span>
-        </div>
-
-        {/* Centered Frosted Glass Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={calmTransition(CALM_DURATION.base)}
-          className="relative z-20 w-full max-w-[400px] overflow-hidden rounded-[26px] border border-white/80 bg-card p-7 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
-        >
-          {/* Soft top aura inside card */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary/[0.09] via-pink-500/[0.04] to-transparent"
+  return (
+    <div className="workspace-scene" data-login={choosing}>
+      <div className="workspace-depth" aria-hidden="true">
+        {WORKSPACES.map(w => (
+          <motion.img key={w.id} src={images[w.id]} alt="" initial={false}
+            animate={{
+              opacity: w.id === selected ? 1 : 0,
+              scale: reduced ? 1 : choosing ? 1.02 : 1.17,
+              rotateY: reduced || w.id === selected ? 0 : w.id === 'aivi-campus-os' ? -9 : 9,
+              x: reduced || w.id === selected ? '0%' : w.id === 'aivi-campus-os' ? '-5%' : '5%',
+            }}
+            transition={calmTransition(reduced ? 0 : 0.85)}
           />
-
-          <div className="relative space-y-6">
-            {/* Top floating icon + heading */}
-            <div className="flex flex-col items-center text-center">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] border border-white/80 bg-white/85 text-foreground shadow-[0_6px_18px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-muted">
-                <LogIn size={20} strokeWidth={1.75} />
+        ))}
+      </div>
+      {!choosing && (
+        <div className="crm-ribbon" aria-hidden="true">
+          <GlassRibbon ambient />
+        </div>
+      )}
+      <AnimatePresence initial={false}>
+        {choosing ? (
+          <motion.div key="entry" className="workspace-login"
+            initial={{opacity:0}} animate={{opacity:1}}
+            exit={{opacity:0,scale:reduced ? 1 : 1.055,rotateY:reduced ? 0 : -6,transformPerspective:1100}}
+            transition={calmTransition(reduced ? 0 : .56)}>
+            <div className="entry-shell">
+              <div className="entry-illustration">
+                <GlassRibbon compact/>
+                <div className="entry-badge">{selected==='aivi-campus-os'?<GraduationCap/>:<ShieldCheck/>}</div>
               </div>
-              <h1 className="text-[22px] font-bold tracking-tight text-foreground">
-                Sign in with email
-              </h1>
-              <p className="mt-1.5 max-w-[270px] text-[13px] leading-relaxed text-muted-foreground">
-                Bring your pipeline, calls, and campus deals together.
-              </p>
-            </div>
-
-            <form onSubmit={handleMockLogin} className="space-y-3">
+              <div className="entry-content">
+                <Link to="/" className="site-brand"><Layers size={22}/>Revenue OS</Link>
+                <div className="entry-inner">
+                  <h1>{account?'Sign in with email':'Choose your workspace'}</h1>
+                  <p>{account?'Demo access only. Use sample credentials.':'Sign in to your team’s pipeline.'}</p>
+                  {!account ? <>
+                    {WORKSPACES.map(w=>{
+                      const campus=w.id==='aivi-campus-os'
+                      const Icon=campus?GraduationCap:ShieldCheck
+                      const name=campus?'Campus OS':'Hack My Website'
+                      return <button key={w.id} className="entry-option" aria-label={'Sign in to '+name}
+                        aria-current={selected===w.id} onPointerEnter={()=>setPreview(w.id)} onFocus={()=>setPreview(w.id)}
+                        onClick={()=>enter(w.id)}>
+                        <Icon/><span><strong>{name}</strong><small>{campus?'Colleges and partnerships':'Security and audits'}</small></span><ArrowRight size={18}/>
+                      </button>
+                    })}
+                    <button className="entry-submit" onClick={()=>setAccount(true)}>Sign in with email or Google</button>
+                    <small>Demo access</small>
+                  </> : <>
+                    <select aria-label="Workspace" className="w-full rounded-lg p-3 text-sm" value={selected} onChange={e=>setPreview(e.target.value as WorkspaceId)}>
+                      <option value="aivi-campus-os">Campus OS</option>
+                      <option value="hackmywebsite-io">Hack My Website</option>
+                    </select>
+            <form onSubmit={e=>{e.preventDefault();enter(selected)}} className="space-y-3">
               <div className="relative">
                 <Mail
                   size={16}
@@ -131,21 +180,6 @@ export function AppShell() {
                 </button>
               </div>
 
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast({
-                      title: 'Password reset',
-                      description: 'Mock mode — enter any email and password to sign in.',
-                    })
-                  }
-                  className="text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  Forgot password?
-                </button>
-              </div>
-
               <Button type="submit" className="h-10 w-full rounded-[12px] text-[14px]">
                 Get Started
               </Button>
@@ -165,7 +199,7 @@ export function AppShell() {
               type="button"
               variant="outline"
               className="h-10 w-full rounded-[12px] bg-card/85"
-              onClick={handleGoogleLogin}
+              onClick={()=>enter(selected)}
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -187,36 +221,31 @@ export function AppShell() {
               </svg>
               Continue with Google
             </Button>
-          </div>
-        </motion.div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="app-ambient-bg flex h-screen w-full overflow-hidden text-foreground">
+            <Button variant="ghost" className="w-full" onClick={()=>setAccount(false)}>Back to workspaces</Button>
+                  </>}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div key="crm" className="app-ambient-bg flex h-dvh w-full overflow-hidden text-foreground"
+            initial={{opacity:reduced ? 1 : 0}}
+            animate={{opacity:1}}
+            exit={{opacity:0}}
+            transition={{...calmTransition(reduced ? 0 : .52),delay:reduced ? 0 : .16}}>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">
+        <main data-page={location.pathname.slice(1)} key={location.pathname} className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-7">
           <div className="mx-auto max-w-7xl">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                variants={pageTransitionVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-              >
-                {outlet}
-              </motion.div>
-            </AnimatePresence>
+            <RouteCards entering={wasChoosing.current} key={location.pathname}>{outlet}</RouteCards>
           </div>
         </main>
       </div>
       <CommandSearchDialog />
       <AddCollegeDialog />
       <AssociateSignInModal />
+      <OnboardingTourModal />
 
       {/* Global Undo Toast */}
       <AnimatePresence>
@@ -261,6 +290,11 @@ export function AppShell() {
           </motion.div>
         )}
       </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
+
+

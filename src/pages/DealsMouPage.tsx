@@ -4,10 +4,10 @@ import { LogCallSheet } from '@/components/calls/LogCallSheet'
 import { LeadDrawer } from '@/components/leads/LeadDrawer'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { InfoTooltip } from '@/components/ux/UxHelpers'
 import { useApp } from '@/context/AppContext'
 import { formatINR } from '@/lib/format'
 import { CountUpNumber } from '@/lib/motion'
-import { cn } from '@/lib/utils'
 import type { Lead } from '@/types/app'
 
 function getDocumentUrl(lead: Lead, workspaceId: string): string {
@@ -27,27 +27,27 @@ export function DealsMouPage() {
     showToast,
   } = useApp()
 
-  const [stageFilter, setStageFilter] = useState<'ALL' | '6' | '7'>(
+  const [stageFilter, setStageFilter] = useState<'ALL' | 'pending' | 'won' | '6' | '7' | '8' | '9' | '10'>(
     'ALL'
   )
   const [drawerLead, setDrawerLead] = useState<Lead | null>(null)
   const [callingLead, setCallingLead] = useState<Lead | null>(null)
 
   const dealStages = useMemo(
-    () => stages.filter((s) => s.id === 6 || s.id === 7),
+    () => stages.filter((s) => s.id >= 6 && s.id <= 10),
     [stages]
   )
 
   const deals = useMemo(() => {
     return leads
-      .filter((l) => l.stage === 6 || l.stage === 7)
-      .filter((l) => stageFilter === 'ALL' || String(l.stage) === stageFilter)
+      .filter((l) => l.stage >= 6 && l.stage <= 10)
+      .filter((l) => stageFilter === 'pending' ? l.stage < 8 : stageFilter === 'won' ? l.stage >= 8 : stageFilter === 'ALL' || String(l.stage) === stageFilter)
       .sort((a, b) => b.stage - a.stage)
   }, [leads, stageFilter])
 
   const totalDealValue = useMemo(
-    () => deals.reduce((sum, l) => sum + getPlan(l.plan).priceInr, 0),
-    [deals, getPlan]
+    () => leads.filter(l=>l.stage>=6).reduce((sum, l) => sum + getPlan(l.plan).priceInr, 0),
+    [leads, getPlan]
   )
 
   return (
@@ -55,70 +55,58 @@ export function DealsMouPage() {
       {/* Transparent Header (like Pipeline) */}
       <div className="flex flex-col gap-1">
         <p className="text-[12px] font-medium text-muted-foreground">
-          {activeWorkspace.name} · Stages #6–#7
+          {activeWorkspace.name} · Agreements and closed sales
         </p>
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">
-          {workspaceLabels.dealsLabel}
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">
+            {workspaceLabels.dealsLabel}
+          </h1>
+          <InfoTooltip termKey="mou" />
+          <InfoTooltip termKey="pilot" />
+        </div>
+        <p className="text-[13px] text-muted-foreground">
+          See which agreements are waiting on client signatures versus our onboarding team.
+        </p>
       </div>
 
       {/* 1 Gradient Highlight Card + 2 Clean Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="brand-gradient rounded-[20px] p-5 text-white shadow-sm">
-          <p className="text-[12px] font-medium text-white/80">Total #6–#7 value</p>
+          <p className="text-[12px] font-medium text-white/80">Combined value</p>
           <p className="mt-2 text-[28px] font-bold leading-none tabular-nums">
             <CountUpNumber value={totalDealValue} format={formatINR} />
           </p>
           <p className="mt-2 text-[12px] text-white/80 tabular-nums">
-            {deals.length} active agreements
+            {leads.filter(l=>l.stage>=6).length} opportunities
           </p>
         </div>
         <div className="rounded-[20px] border border-border bg-card p-5">
-          <p className="text-[12px] font-medium text-muted-foreground">MOU signing (#6)</p>
+          <p className="text-[12px] font-medium text-muted-foreground">In progress</p>
           <p className="mt-2 text-[32px] font-bold leading-none text-foreground tabular-nums">
-            {leads.filter((l) => l.stage === 6).length}
+            {leads.filter((l) => l.stage === 6 || l.stage === 7).length}
           </p>
-          <p className="mt-2 text-[12px] text-muted-foreground">Awaiting signature</p>
+          <p className="mt-2 text-[12px] text-muted-foreground">{formatINR(leads.filter(l=>l.stage===6 || l.stage===7).reduce((sum,l)=>sum+getPlan(l.plan).priceInr,0))} potential</p>
         </div>
         <div className="rounded-[20px] border border-border bg-card p-5">
-          <p className="text-[12px] font-medium text-muted-foreground">Closed / pilot (#7)</p>
-          <p className="mt-2 text-[32px] font-bold leading-none text-emerald-600 tabular-nums">
-            {leads.filter((l) => l.stage === 7).length}
+          <p className="text-[12px] font-medium text-muted-foreground">Won &amp; pilot</p>
+          <p className="mt-2 text-[32px] font-bold leading-none text-emerald-700 dark:text-emerald-300 tabular-nums">
+            {leads.filter((l) => l.stage >= 8 && l.stage <= 10).length}
           </p>
-          <p className="mt-2 text-[12px] text-muted-foreground">Live deployments</p>
+          <p className="mt-2 text-[12px] text-muted-foreground">{formatINR(leads.filter(l=>l.stage>=8).reduce((sum,l)=>sum+getPlan(l.plan).priceInr,0))} signed &amp; pilot value</p>
         </div>
       </div>
 
       {/* Stage Filter Pills (#6-#7) */}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setStageFilter('ALL')}
-          className={cn(
-            'h-9 rounded-[10px] border px-3.5 text-[13px] font-medium transition-colors cursor-pointer',
-            stageFilter === 'ALL'
-              ? 'border-primary/25 bg-secondary text-primary'
-              : 'border-border bg-card text-muted-foreground hover:text-foreground'
-          )}
-        >
-          All (#6–#7)
-        </button>
-        {dealStages.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setStageFilter(String(s.id) as typeof stageFilter)}
-            className={cn(
-              'h-9 rounded-[10px] border px-3.5 text-[13px] font-medium transition-colors cursor-pointer',
-              stageFilter === String(s.id)
-                ? 'border-primary/25 bg-secondary text-primary'
-                : 'border-border bg-card text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {s.label}
-          </button>
-        ))}
+        {(['ALL','pending','won'] as const).map((v,i)=>
+          <Button key={v} variant={stageFilter===v?'default':'outline'} onClick={()=>setStageFilter(v)}>{['All deals','In progress','Won & pilot'][i]}</Button>
+        )}
+        <select aria-label="Agreement stage" className="crm-control" value={Number(stageFilter)?stageFilter:''} onChange={e=>setStageFilter((e.target.value||'ALL') as typeof stageFilter)}>
+          <option value="">All stages</option>
+          {dealStages.map(stage=><option key={stage.id} value={stage.id}>{stage.label}</option>)}
+        </select>
       </div>
+      <h2 className="font-semibold">Agreements · {deals.length}</h2>
 
       {/* Deals Table */}
       <div className="overflow-hidden rounded-[20px] border border-border bg-card shadow-2xs">
@@ -130,7 +118,7 @@ export function DealsMouPage() {
                 <th className="px-4 py-3 font-medium">Stage</th>
                 <th className="px-4 py-3 font-medium">{workspaceLabels.planLabel}</th>
                 <th className="px-4 py-3 font-medium">{workspaceLabels.repLabel}</th>
-                <th className="px-4 py-3 font-medium">Milestone date</th>
+                <th className="px-4 py-3 font-medium">Next callback</th>
                 <th className="px-4 py-3 font-medium">Document</th>
                 <th className="px-4 py-3 text-right font-medium">Action</th>
               </tr>
@@ -139,7 +127,7 @@ export function DealsMouPage() {
               {deals.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-[14px] text-muted-foreground">
-                    No deals in Stages #6–#7.
+                    No deals in Agreements and closed sales.
                   </td>
                 </tr>
               ) : (
@@ -147,6 +135,14 @@ export function DealsMouPage() {
                   const stage = getStage(lead.stage)
                   const plan = getPlan(lead.plan)
                   const docUrl = getDocumentUrl(lead, workspaceId)
+                  const pendingText =
+                    lead.stage <= 7
+                      ? 'Signed agreement pending'
+                      : 'Pilot kickoff & onboarding'
+                  const whoActs =
+                    lead.stage <= 7
+                      ? `Client (${lead.contacts[0]?.name ?? 'Stakeholder'})`
+                      : `Our team (${lead.rep})`
 
                   return (
                     <tr
@@ -167,10 +163,13 @@ export function DealsMouPage() {
                           {lead.city}, {lead.state}
                         </p>
                       </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={lead.stage === 7 ? 'default' : 'secondary'}>
+                      <td className="px-4 py-3 space-y-1">
+                        <Badge variant={lead.stage >= 8 ? 'default' : 'secondary'}>
                           {stage.label}
                         </Badge>
+                        <p className="text-[11px] text-muted-foreground">
+                          {pendingText} · <span className="font-medium text-foreground">{whoActs}</span>
+                        </p>
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-primary tabular-nums">

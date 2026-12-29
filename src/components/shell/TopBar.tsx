@@ -1,16 +1,18 @@
-import { Bell, ChevronRight, Menu, Plus, Search } from 'lucide-react'
+import { Bell, ChevronsUpDown, Menu, Plus, Search } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useLocation } from 'react-router-dom'
+import { useEffect,useRef } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context/AppContext'
-import { PAGE_TITLES } from '@/data/mockData'
+import { NAV_ITEMS } from '@/data/mockData'
 import { calmTransition } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 export function TopBar() {
-  const { pathname } = useLocation()
   const {
+    navigation,
+    role,
     activeWorkspace,
     workspaceLabels,
     notifications,
@@ -19,58 +21,56 @@ export function TopBar() {
     setCommandOpen,
     setAddCollegeOpen,
     setMobileMenuOpen,
+    setSignedOut,
   } = useApp()
 
-  const pageTitle =
-    pathname === '/deals-mou'
-      ? workspaceLabels.dealsLabel
-      : (PAGE_TITLES[pathname] ?? 'Revenue OS')
+  const nav=useRef<HTMLElement>(null)
+  const {pathname}=useLocation()
+  useEffect(()=>{
+    nav.current?.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  },[pathname,navigation])
+  const order = ['dashboard','pipeline','leads','today','calls','meetings','attendance','demos','deals-mou','team','playbook','settings']
+  const links = NAV_ITEMS.filter(item => !item.adminOnly || role === 'Admin')
+    .sort((a,b) => order.indexOf(a.id) - order.indexOf(b.id))
 
+  const title = (item: typeof links[number]) =>
+    item.id === 'dashboard' ? 'Overview' : item.id === 'leads' ? workspaceLabels.entityPlural :
+    item.id === 'deals-mou' ? workspaceLabels.dealsLabel : item.label
+  const current = links.find(item=>item.path===pathname)
   return (
     <motion.header
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={calmTransition(0.38)}
-      className="flex h-14 shrink-0 items-center justify-between gap-3 bg-transparent px-4 sm:px-6"
+      className="crm-header" data-layout={navigation}
     >
-      {/* Breadcrumb */}
-      <div className="flex min-w-0 items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Open navigation menu"
-          onClick={() => setMobileMenuOpen(true)}
-          className="md:hidden shrink-0"
-        >
-          <Menu size={18} strokeWidth={1.5} />
-        </Button>
-
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[14px]">
-          <span className="hidden sm:inline truncate font-medium text-muted-foreground">
-            {activeWorkspace.name}
-          </span>
-          <ChevronRight
-            size={15}
-            strokeWidth={1.5}
-            className="hidden sm:inline shrink-0 text-muted-foreground"
-          />
-          <span className="truncate font-semibold text-foreground">{pageTitle}</span>
-        </nav>
-      </div>
-
+      <div className="flex items-center justify-between gap-2 px-1 pb-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button className="nav-menu" variant="secondary" size="icon" aria-label="Open navigation menu" onClick={() => setMobileMenuOpen(true)}>
+            <Menu />
+          </Button>
+          <button type="button" aria-label="Switch workspace" title="Switch workspace" onClick={()=>setSignedOut(true)} className="min-w-0 text-left cursor-pointer">
+            {navigation==='left' && <span className="side-crumb">
+              <span className="truncate">{activeWorkspace.name}</span><ChevronsUpDown size={14}/>
+              <span aria-hidden="true">›</span><strong>{current && title(current)}</strong>
+            </span>}
+            <p className="text-base font-bold tracking-tight whitespace-nowrap">Revenue<span className="text-primary">OS</span><ChevronsUpDown className="ml-1 inline text-muted-foreground" size={14}/></p>
+            <p className="hidden truncate text-xs text-muted-foreground sm:block">{activeWorkspace.name} · {role}</p>
+          </button>
+        </div>
       {/* Transparent Controls */}
       <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
           aria-label="Search pages and leads"
-          className="flex h-9 items-center justify-between gap-2 rounded-full border border-border/70 bg-transparent px-3 sm:w-56 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:rounded-[10px] cursor-pointer"
+          className="flex h-9 items-center justify-between gap-2 rounded-full border border-border/70 bg-transparent px-3 sm:w-56 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:rounded-full dark:border-border dark:bg-white/[0.07] yellow:rounded-full yellow:border-black/[0.08] yellow:bg-white/85 yellow:shadow-2xs gradient:rounded-full gradient:border-black/[0.05] gradient:bg-white gradient:shadow-2xs cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <Search size={18} strokeWidth={1.5} />
             <span className="hidden sm:inline">Search...</span>
           </span>
-          <kbd className="hidden sm:inline rounded-[6px] border border-border/70 bg-transparent px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+          <kbd className="hidden sm:inline rounded-[6px] border border-border/70 bg-transparent px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground yellow:rounded-full yellow:border-black/[0.08] yellow:bg-[#F5F2EB] yellow:text-[#52525B]">
             ⌘K
           </kbd>
         </button>
@@ -85,7 +85,7 @@ export function TopBar() {
             >
               <Bell size={18} strokeWidth={1.5} />
               {unreadCount > 0 && (
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-pink-500" />
+                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary" />
               )}
             </Button>
           </PopoverTrigger>
@@ -130,12 +130,23 @@ export function TopBar() {
           </PopoverContent>
         </Popover>
 
-        <Button onClick={() => setAddCollegeOpen(true)} className="px-2.5 sm:px-3.5">
+        <Button
+          onClick={() => setAddCollegeOpen(true)}
+          className="px-2.5 sm:px-3.5 yellow:rounded-full yellow:bg-[#18181B] yellow:text-white yellow:hover:bg-[#27272A] gradient:rounded-full gradient:bg-[#111113] gradient:text-white gradient:hover:bg-[#27272A]"
+        >
           <Plus size={18} strokeWidth={1.75} />
           <span className="hidden sm:inline">{workspaceLabels.addEntityLabel}</span>
           <span className="sm:hidden">Add</span>
         </Button>
       </div>
+      </div>
+      {navigation==='top' && <nav ref={nav} aria-label="Main" className="crm-nav">
+        {links.map(item => (
+          <NavLink key={item.id} to={item.path}>
+            {title(item)}
+          </NavLink>
+        ))}
+      </nav>}
     </motion.header>
   )
 }

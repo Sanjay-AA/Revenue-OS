@@ -35,13 +35,13 @@ const TODAY_ISO = '2026-12-26'
 function getSuggestedStage(outcome: CallOutcome, currentStage: StageId): StageId {
   switch (outcome) {
     case 'Demo agreed':
-      return 4
+      return 5
     case 'Not interested':
-      return 8
+      return 0
     case 'Call back':
-      return currentStage < 2 || currentStage === 8 ? 2 : currentStage
+      return currentStage < 2 ? 2 : currentStage
     case 'Connected':
-      return (currentStage < 7 ? currentStage + 1 : 7) as StageId
+      return (currentStage < 10 ? currentStage + 1 : 10) as StageId
     case 'No answer':
       return currentStage === 1 ? 2 : currentStage
   }
@@ -119,7 +119,7 @@ export function LogCallSheet({
   ]
 
   const effectiveStageMove = confirmStageMove ? targetStage : lead?.stage ?? 1
-  const requiresDemoDateTime = confirmStageMove && effectiveStageMove === 4
+  const requiresDemoDateTime = confirmStageMove && effectiveStageMove === 5
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -136,7 +136,7 @@ export function LogCallSheet({
     }
 
     if (requiresDemoDateTime && (!demoDate || !demoTime)) {
-      setErrorMsg('Stage #4 (Scheduled Demo) requires a demo date and time.')
+      setErrorMsg('Stage #5 (Scheduled Demo) requires a demo date and time.')
       return
     }
 
@@ -146,6 +146,7 @@ export function LogCallSheet({
     const nextStage = confirmStageMove ? targetStage : lead.stage
 
     const createdLog = addCallLog({
+      stageAfter: nextStage,
       leadId: lead.id,
       rep: lead.rep,
       contact: contact || lead.contacts[0]?.name || 'Primary Contact',
@@ -174,6 +175,7 @@ export function LogCallSheet({
 
     updateLead(lead.id, {
       stage: nextStage,
+      ...(requiresDemoDateTime ? {demoStart: createdLog.demoDateTime, demoCompleted: false} : {}),
       nextCallback: nextStepDueDate,
     })
 
@@ -189,6 +191,7 @@ export function LogCallSheet({
         deleteCallLog(createdLog.id)
         updateLead(lead.id, {
           stage: prevStage,
+          demoStart: lead.demoStart, demoCompleted: lead.demoCompleted,
           nextCallback: prevNextCallback,
         })
         onUndoCallLogged?.(lead.id)
@@ -440,8 +443,8 @@ export function LogCallSheet({
                         }))}
                       />
 
-                      {/* Stage #4 Scheduled Demo requires demo date & time */}
-                      {targetStage === 4 && (
+                      {/* Stage #5 Scheduled Demo requires demo date & time */}
+                      {targetStage === 5 && (
                         <div className="grid grid-cols-2 gap-2 rounded-[10px] border border-primary/30 bg-card p-2.5">
                           <label className="space-y-1 text-[11px] font-medium text-foreground">
                             <span className="flex items-center gap-1">

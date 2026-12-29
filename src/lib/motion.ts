@@ -3,15 +3,29 @@ import type { Transition, Variants } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * Calm motion system: no bounce, cubic-bezier [0.16, 1, 0.3, 1], 150-500ms.
+ * Liquid glass motion system: fluid spring bounce with reduced-motion support.
  */
 export const CALM_EASE = [0.16, 1, 0.3, 1] as const
 
 export const CALM_DURATION = {
-  fast: 0.15, // 150ms: hover lift, button press
-  base: 0.24, // 240ms: sidebar pill, drawer slide, card enter, kanban reorder
-  slow: 0.3,  // 300ms: KPI count-up / chart draw
+  fast: 0.18,
+  base: 0.32,
+  slow: 0.45,
 } as const
+
+export const liquidSpring: Transition = {
+  type: 'spring',
+  stiffness: 320,
+  damping: 20,
+  mass: 0.85,
+}
+
+export const liquidSnapSpring: Transition = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 22,
+  mass: 0.7,
+}
 
 export const calmTransition = (
   duration: number = CALM_DURATION.base
@@ -25,8 +39,8 @@ export const staggerContainerVariants: Variants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.07,
-      delayChildren: 0.06,
+      staggerChildren: 0.04,
+      delayChildren: 0.05,
     },
   },
 }
@@ -34,14 +48,14 @@ export const staggerContainerVariants: Variants = {
 export const cardRiseVariants: Variants = {
   hidden: {
     opacity: 0,
-    y: 28,
-    scale: 0.94,
+    y: 14,
+    scale: 0.965,
   },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: calmTransition(0.42),
+    transition: { type: 'spring', stiffness: 255, damping: 24 },
   },
 }
 
@@ -61,7 +75,7 @@ export const drawerPanelVariants: Variants = {
   hidden: { x: '100%' },
   visible: {
     x: 0,
-    transition: calmTransition(0.28),
+    transition: liquidSpring,
   },
   exit: {
     x: '100%',
@@ -70,11 +84,12 @@ export const drawerPanelVariants: Variants = {
 }
 
 export const todayRowVariants: Variants = {
-  hidden: { opacity: 0, y: 8 },
+  hidden: { opacity: 0, y: 12, scale: 0.97 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: calmTransition(0.22),
+    scale: 1,
+    transition: liquidSpring,
   },
   exit: {
     opacity: 0,
@@ -88,29 +103,29 @@ export const todayRowVariants: Variants = {
 export const pageTransitionVariants: Variants = {
   initial: {
     opacity: 0,
-    y: 24,
-    scale: 0.975,
+    y: 22,
+    scale: 0.99,
   },
   animate: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: calmTransition(0.38),
+    transition: liquidSpring,
   },
   exit: {
     opacity: 0,
-    y: -12,
+    y: -10,
     scale: 0.985,
-    transition: calmTransition(0.18),
+    transition: calmTransition(0.16),
   },
 }
 
 export const hoverLiftMotion = {
-  whileHover: { y: -2 },
-  transition: calmTransition(CALM_DURATION.fast),
+  whileHover: { y: -3, scale: 1.01 },
+  transition: liquidSnapSpring,
 } as const
 
-export const kanbanLayoutTransition: Transition = calmTransition(CALM_DURATION.base)
+export const kanbanLayoutTransition: Transition = liquidSpring
 
 interface CountUpNumberProps {
   value: number
@@ -118,7 +133,7 @@ interface CountUpNumberProps {
 }
 
 /**
- * Counts up once on initial mount (450ms, calm easing). Respects reduced motion.
+ * Counts up once on initial mount (450ms). Respects reduced motion.
  */
 export function CountUpNumber({
   value,
@@ -144,7 +159,6 @@ export function CountUpNumber({
     const tick = (now: number) => {
       const elapsed = now - startTime
       const progress = Math.min(1, elapsed / durationMs)
-      // Smooth ease-out curve approximating [0.16, 1, 0.3, 1]
       const eased = 1 - Math.pow(1 - progress, 4)
       setDisplayValue(value * eased)
 
@@ -161,3 +175,4 @@ export function CountUpNumber({
 
   return format(displayValue)
 }
+

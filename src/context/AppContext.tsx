@@ -1,3 +1,4 @@
+import type { Appointment } from '@/types/app'
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import {
   INITIAL_WORKSPACE_DATA,
@@ -52,6 +53,7 @@ export interface NewCallLogInput {
   nextStepOwner: string
   nextStepDueDate: string
   notInterestedReason?: string
+  stageAfter?: StageId
   demoDateTime?: string
 }
 
@@ -62,19 +64,26 @@ export interface ToastMessage {
   onUndo?: () => void
 }
 
-export type ThemeMode = 'light' | 'dark'
+export interface ChecklistState {
+  signedIn: boolean
+  madeCall: boolean
+  loggedCall: boolean
+  movedStage: boolean
+}
+
+export type ThemeMode = 'light' | 'dark' | 'yellow' | 'gradient'
 
 interface AppContextValue {
   // Shell & Session state
   theme: ThemeMode
-  setTheme: (theme: ThemeMode) => void
-  toggleTheme: () => void
   role: UserRole
   setRole: (role: UserRole) => void
   workspaceId: WorkspaceId
   setWorkspaceId: (id: WorkspaceId) => void
   activeWorkspace: Workspace
   workspaceLabels: WorkspaceLabels
+  navigation: 'left' | 'top'
+  setNavigation: (layout: 'left' | 'top') => void
   sidebarCollapsed: boolean
   toggleSidebar: () => void
   mobileMenuOpen: boolean
@@ -110,6 +119,8 @@ interface AppContextValue {
   updateLead: (leadId: string, patch: Partial<Omit<Lead, 'id' | 'workspaceId'>>) => void
   updateLeadStage: (leadId: string, stage: StageId) => void
   deleteLead: (leadId: string) => void
+  meetings: Appointment[]
+  addMeeting: (title: string, start: string, link: string) => void
   addCallLog: (input: NewCallLogInput) => CallLog
   deleteCallLog: (callLogId: string) => void
 
@@ -123,6 +134,24 @@ interface AppContextValue {
   toast: ToastMessage | null
   showToast: (toast: Omit<ToastMessage, 'id'>) => void
   dismissToast: () => void
+
+  // UX Onboarding, Returning User & Persisted Filters
+  dailyTarget: number
+  setDailyTarget: (target: number) => void
+  tourOpen: boolean
+  setTourOpen: (open: boolean) => void
+  completeTour: () => void
+  checklistState: ChecklistState
+  markChecklistStep: (step: keyof ChecklistState) => void
+  checklistDismissed: boolean
+  setChecklistDismissed: (dismissed: boolean) => void
+  lastVisitWindow: 7 | 30
+  setLastVisitWindow: (days: 7 | 30) => void
+  lastVisitSeen: boolean
+  markLastVisitSeen: () => void
+  getPageFilter: (page: string, key: string, fallback: string) => string
+  setPageFilter: (page: string, key: string, value: string, workspace?: WorkspaceId) => void
+  resetPageFilters: (page: string) => void
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined)
@@ -130,21 +159,132 @@ const AppContext = createContext<AppContextValue | undefined>(undefined)
 const TODAY_ISO = '2026-12-26'
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = window.localStorage.getItem('revenue-os-theme')
-    return saved === 'dark' ? 'dark' : 'light'
-  })
+  const theme: ThemeMode = 'dark'
+  const [appointments, setAppointments] = useState<Appointment[]>([])
   const [role, setRole] = useState<UserRole>('Admin')
-  const [workspaceId, setWorkspaceId] = useState<WorkspaceId>('aivi-campus-os')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [workspaceId, setWorkspaceId] = useState<WorkspaceId>(() =>
+    sessionStorage.getItem('revenue-session') === 'hackmywebsite-io' ? 'hackmywebsite-io' : 'aivi-campus-os'
+  )
+  const preferenceKey = 'revenue-nav-' + workspaceId + '-' + role
+  const [navPreferences, setNavPreferences] = useState<Record<string, string>>({})
+  const preference = navPreferences[preferenceKey] ?? localStorage.getItem(preferenceKey)
+  const navigation = preference === 'top' ? 'top' : 'left'
+  const sidebarCollapsed = preference === 'collapsed'
+  const saveNavigation = (value: 'left' | 'top' | 'collapsed') => {
+    setNavPreferences(prev => ({ ...prev, [preferenceKey]: value }))
+    localStorage.setItem(preferenceKey, value)
+  }
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notifications, setNotifications] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS)
   const [commandOpen, setCommandOpen] = useState(false)
   const [addCollegeOpen, setAddCollegeOpen] = useState(false)
-  const [signedOut, setSignedOut] = useState(false)
+  const [signedOut, setSignedOut] = useState(() =>
+    !WORKSPACES.some(w => w.id === sessionStorage.getItem('revenue-session'))
+  )
+  useEffect(() => {
+    if (signedOut) {
+      sessionStorage.removeItem('revenue-session')
+    } else {
+      sessionStorage.setItem('revenue-session', workspaceId)
+    }
+  }, [signedOut, workspaceId])
   const [toast, setToast] = useState<ToastMessage | null>(null)
+
+  const [dailyTarget, setDailyTargetState] = useState<number>(() => {
+    const saved = Number(window.localStorage.getItem('revenue-os-daily-target'))
+    return Number.isFinite(saved) && saved >= 10 ? saved : 45
+  })
+  const setDailyTarget = (target: number) => {
+    const clamped = Math.max(10, Math.min(200, Math.round(target)))
+    setDailyTargetState(clamped)
+    window.localStorage.setItem('revenue-os-daily-target', String(clamped))
+  }
+
+  const [tourOpen, setTourOpen] = useState(false)
+  const completeTour = () => {
+    setTourOpen(false)
+    window.localStorage.setItem('revenue-os-tour-done', 'true')
+  }
+
+  const [checklistState, setChecklistState] = useState<ChecklistState>(() => {
+    try {
+      const raw = window.localStorage.getItem('revenue-os-checklist')
+      if (raw) return JSON.parse(raw) as ChecklistState
+    } catch {
+      // ignore malformed storage
+    }
+    return {
+      signedIn: false,
+      madeCall: false,
+      loggedCall: false,
+      movedStage: false,
+    }
+  })
+  const markChecklistStep = (step: keyof ChecklistState) => {
+    setChecklistState((prev) => {
+      if (prev[step]) return prev
+      const next = { ...prev, [step]: true }
+      window.localStorage.setItem('revenue-os-checklist', JSON.stringify(next))
+      return next
+    })
+  }
+  const [checklistDismissed, setChecklistDismissedState] = useState<boolean>(() => {
+    return window.localStorage.getItem('revenue-os-checklist-dismissed') === 'true'
+  })
+  const setChecklistDismissed = (dismissed: boolean) => {
+    setChecklistDismissedState(dismissed)
+    window.localStorage.setItem('revenue-os-checklist-dismissed', String(dismissed))
+  }
+
+  const [lastVisitWindow, setLastVisitWindow] = useState<7 | 30>(7)
+  const [lastVisitSeen, setLastVisitSeen] = useState<boolean>(() => {
+    return window.localStorage.getItem('revenue-os-last-visit-seen') === 'true'
+  })
+  const markLastVisitSeen = () => {
+    setLastVisitSeen(true)
+    window.localStorage.setItem('revenue-os-last-visit-seen', 'true')
+  }
+
+  const [pageFilters, setPageFilters] = useState<
+    Record<string, Record<string, string>>
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem('revenue-os-filters')
+      if (raw) return JSON.parse(raw) as Record<string, Record<string, string>>
+    } catch {
+      // ignore
+    }
+    return {}
+  })
+  const getPageFilter = (page: string, key: string, fallback: string) => {
+    const scopedKey = `${workspaceId}:${page}`
+    return pageFilters[scopedKey]?.[key] ?? fallback
+  }
+  const setPageFilter = (page: string, key: string, value: string, workspace = workspaceId) => {
+    const scopedKey = `${workspace}:${page}`
+    setPageFilters((prev) => {
+      const next = {
+        ...prev,
+        [scopedKey]: {
+          ...(prev[scopedKey] ?? {}),
+          [key]: value,
+        },
+      }
+      window.localStorage.setItem('revenue-os-filters', JSON.stringify(next))
+      return next
+    })
+  }
+  const resetPageFilters = (page: string) => {
+    const scopedKey = `${workspaceId}:${page}`
+    setPageFilters((prev) => {
+      const next = { ...prev }
+      delete next[scopedKey]
+      window.localStorage.setItem('revenue-os-filters', JSON.stringify(next))
+      return next
+    })
+  }
 
   // Single unified store partitioned strictly by workspaceId
   const [leadsByWorkspace, setLeadsByWorkspace] = useState<Record<WorkspaceId, Lead[]>>({
@@ -205,11 +345,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   })
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    window.localStorage.setItem('revenue-os-theme', theme)
-  }, [theme])
-
-  useEffect(() => {
+    if (signedOut) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -218,7 +354,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [signedOut])
 
   const activeWorkspace = useMemo(
     () => WORKSPACES.find((w) => w.id === workspaceId) ?? WORKSPACES[0],
@@ -239,7 +375,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const todayBadgeCount = useMemo(
     () =>
       leads.filter(
-        (lead) => lead.stage !== 8 && lead.nextCallback <= TODAY_ISO
+        (lead) => lead.stage !== 0 && lead.nextCallback <= TODAY_ISO
       ).length,
     [leads]
   )
@@ -262,8 +398,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     )
   }
 
+  const stages = useMemo(() => workspaceId === 'aivi-campus-os' ? STAGES :
+    STAGES.map(stage=>({
+      ...stage,
+      label:stage.label.replace('MOU','MSA'),
+      shortLabel:stage.shortLabel.replace('MOU','MSA'),
+    })), [workspaceId])
+
   const getStage = (stageId: StageId): StageDefinition =>
-    STAGES.find((s) => s.id === stageId) ?? STAGES[0]
+    stages.find((s) => s.id === stageId) ?? stages[0]
 
   const getPlan = (planId: CampusPlanId): PlanDefinition =>
     plans.find((p) => p.id === planId) ?? defaultPlan
@@ -318,6 +461,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateLeadStage = (leadId: string, stage: StageId) => {
     updateLead(leadId, { stage })
+    markChecklistStep('movedStage')
   }
 
   const deleteLead = (leadId: string) => {
@@ -341,6 +485,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       [workspaceId]: [newLog, ...prev[workspaceId]],
     }))
+    markChecklistStep('loggedCall')
     return newLog
   }
 
@@ -374,6 +519,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       [workspaceId]: true,
     }))
+    markChecklistStep('signedIn')
     showToast({
       title: `Signed in (${nextStatus})`,
       description: `Checked in at ${timeIst}.`,
@@ -421,8 +567,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value: AppContextValue = {
     theme,
-    setTheme,
-    toggleTheme: () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light')),
     role,
     setRole,
     workspaceId,
@@ -430,7 +574,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     activeWorkspace,
     workspaceLabels: activeWorkspace.labels,
     sidebarCollapsed,
-    toggleSidebar: () => setSidebarCollapsed((prev) => !prev),
+    navigation,
+    setNavigation: saveNavigation,
+    toggleSidebar: () => saveNavigation(sidebarCollapsed ? 'left' : 'collapsed'),
     mobileMenuOpen,
     setMobileMenuOpen,
     isLoading,
@@ -445,7 +591,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     notifications: workspaceNotifications,
     unreadCount,
     markAllNotificationsRead,
-    stages: STAGES,
+    stages,
     plans,
     defaultPlan,
     leads,
@@ -458,6 +604,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateLead,
     updateLeadStage,
     deleteLead,
+    meetings: appointments.filter(item => item.workspaceId === workspaceId),
+    addMeeting: (title, start, link) => setAppointments(prev => [
+      ...prev, { id: crypto.randomUUID(), workspaceId, title, start, link }
+    ]),
     addCallLog,
     deleteCallLog,
     attendance,
@@ -467,6 +617,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     toast,
     showToast,
     dismissToast,
+    dailyTarget,
+    setDailyTarget,
+    tourOpen,
+    setTourOpen,
+    completeTour,
+    checklistState,
+    markChecklistStep,
+    checklistDismissed,
+    setChecklistDismissed,
+    lastVisitWindow,
+    setLastVisitWindow,
+    lastVisitSeen,
+    markLastVisitSeen,
+    getPageFilter,
+    setPageFilter,
+    resetPageFilters,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

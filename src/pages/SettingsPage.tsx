@@ -1,11 +1,19 @@
-import { Check, Copy, Eye, EyeOff, Moon, RefreshCw, Sun, Webhook } from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, RefreshCw, PanelLeft, PanelTop, Webhook } from 'lucide-react'
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context/AppContext'
-import { cn } from '@/lib/utils'
 
 export function SettingsPage() {
-  const { activeWorkspace, workspaceLabels, theme, setTheme, showToast } = useApp()
+  const {
+    activeWorkspace,
+    navigation,
+    setNavigation,
+    workspaceLabels,
+    dailyTarget,
+    setDailyTarget,
+    setTourOpen,
+    showToast,
+  } = useApp()
 
   const [webhookUrl, setWebhookUrl] = useState(
     `https://dialer.revenue-os.local/webhooks/${activeWorkspace.id}`
@@ -14,12 +22,16 @@ export function SettingsPage() {
     `whsec_${activeWorkspace.shortCode.toLowerCase()}_9f82a4c7e19b4d02a71e`
   )
   const [revealSecret, setRevealSecret] = useState(false)
-  const [dailyTarget, setDailyTarget] = useState('45')
+  const [draftTarget, setDraftTarget] = useState(String(dailyTarget))
 
   const maskedSecret = `${webhookSecret.slice(0, 10)}${'•'.repeat(16)}${webhookSecret.slice(-4)}`
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
+    const parsed = Number(draftTarget)
+    if (Number.isFinite(parsed) && parsed >= 10) {
+      setDailyTarget(parsed)
+    }
     showToast({
       title: 'Settings saved',
       description: `${activeWorkspace.name} configuration updated.`,
@@ -53,6 +65,9 @@ export function SettingsPage() {
         <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">
           Settings
         </h1>
+        <p className="text-[13px] text-muted-foreground">
+          Manage daily rep targets, and dialer integration.
+        </p>
       </div>
 
       {/* 1 Gradient Highlight Summary Card + 2 Clean Summary Cards */}
@@ -67,9 +82,9 @@ export function SettingsPage() {
         <div className="rounded-[20px] border border-border bg-card p-5">
           <p className="text-[12px] font-medium text-muted-foreground">Appearance</p>
           <p className="mt-2 text-[22px] font-bold leading-tight capitalize text-foreground">
-            {theme} mode
+            Light mode
           </p>
-          <p className="mt-1.5 text-[12px] text-muted-foreground">Switchable below</p>
+          <p className="mt-1.5 text-[12px] text-muted-foreground">Blue glass · Soft gradients</p>
         </div>
         <div className="rounded-[20px] border border-border bg-card p-5">
           <p className="text-[12px] font-medium text-muted-foreground">Daily target</p>
@@ -79,6 +94,23 @@ export function SettingsPage() {
           <p className="mt-1.5 text-[12px] text-muted-foreground">Per rep daily goal</p>
         </div>
       </div>
+
+      <section className="crm-row rounded-[20px] border border-border bg-card p-5" aria-labelledby="workspace-heading">
+        <div>
+          <h2 id="workspace-heading" className="text-base font-semibold">Workspace</h2>
+          <p className="crm-note">Navigation position · Saved automatically on this device</p>
+        </div>
+        <div role="group" aria-label="Navigation position" className="flex gap-2">
+          {(['left','top'] as const).map(position => (
+            <Button key={position} type="button" aria-pressed={navigation===position}
+              variant={navigation===position?'default':'outline'}
+              onClick={()=>{if(navigation!==position)setNavigation(position)}}>
+              {position==='left'?<PanelLeft/>:<PanelTop/>}
+              {position==='left'?'Left sidebar':'Top bar'}
+            </Button>
+          ))}
+        </div>
+      </section>
 
       <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Workspace Preferences */}
@@ -111,49 +143,32 @@ export function SettingsPage() {
                 type="number"
                 min={10}
                 max={200}
-                value={dailyTarget}
-                onChange={(e) => setDailyTarget(e.target.value)}
+                value={draftTarget}
+                onChange={(e) => setDraftTarget(e.target.value)}
                 className="h-9 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
               />
+              <span className="block text-[11px] font-normal text-muted-foreground">
+                Used to calculate progress bars on Today and Team call pace.
+              </span>
             </label>
 
-            <div className="space-y-1.5 pt-1 font-medium text-muted-foreground">
-              <span>Theme</span>
-              <div className="inline-flex h-9 w-full rounded-[10px] border border-border bg-muted p-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTheme('light')
-                    showToast({ title: 'Switched to Light theme' })
-                  }}
-                  className={cn(
-                    'flex flex-1 items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-colors cursor-pointer',
-                    theme === 'light'
-                      ? 'bg-card text-foreground shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <Sun size={15} strokeWidth={1.5} />
-                  Light
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTheme('dark')
-                    showToast({ title: 'Switched to Dark theme' })
-                  }}
-                  className={cn(
-                    'flex flex-1 items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-colors cursor-pointer',
-                    theme === 'dark'
-                      ? 'bg-card text-foreground shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <Moon size={15} strokeWidth={1.5} />
-                  Dark
-                </button>
+            <div className="flex items-center justify-between pt-1">
+              <div>
+                <p className="font-medium text-foreground">Onboarding tour</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Replay the 4-step walkthrough for new team members.
+                </p>
               </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setTourOpen(true)}
+              >
+                Replay tour
+              </Button>
             </div>
+
           </div>
         </section>
 

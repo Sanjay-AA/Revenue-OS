@@ -1,5 +1,7 @@
-import { Copy } from 'lucide-react'
+import { Copy, Search, BookOpen, Speech, MessagesSquare } from 'lucide-react'
 import { motion } from 'motion/react'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context/AppContext'
@@ -9,11 +11,22 @@ import {
   hoverLiftMotion,
   staggerContainerVariants,
 } from '@/lib/motion'
+import { cn } from '@/lib/utils'
 
 export function PlaybookPage() {
   const { activeWorkspace, workspaceLabels, plans, showToast } = useApp()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const stageParam = searchParams.get('stage')
+  const [query, setQuery] = useState('')
+  const [stageChip, setStageChip] = useState<string>(() => {
+    if (stageParam === '1' || stageParam === '2') return 'Stage 1–2'
+    if (stageParam === '5' || stageParam === '6') return 'Stage 5–6'
+    return 'ALL'
+  })
 
-  const scripts =
+  const [guide,setGuide]=useState(-1)
+  const [saved,setSaved]=useState('')
+  const scripts = useMemo(()=>
     activeWorkspace.id === 'aivi-campus-os'
       ? [
           {
@@ -54,7 +67,20 @@ export function PlaybookPage() {
             stage: 'Objection handling',
             body: 'Scanners catch surface CVEs, whereas our manual business-logic testing uncovers auth bypasses and IDORs before attackers or enterprise procurement teams do.',
           },
-        ]
+        ], [activeWorkspace.id])
+
+  const filteredScripts = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return scripts.filter((s) => {
+      if (stageChip !== 'ALL' && s.stage !== stageChip) return false
+      if (!q) return true
+      return (
+        s.title.toLowerCase().includes(q) ||
+        s.body.toLowerCase().includes(q) ||
+        s.stage.toLowerCase().includes(q)
+      )
+    })
+  }, [scripts, stageChip, query])
 
   const copyText = (title: string, text: string) => {
     void navigator.clipboard?.writeText(text)
@@ -74,6 +100,83 @@ export function PlaybookPage() {
         <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">
           Playbook
         </h1>
+        <p className="text-[13px] text-muted-foreground">
+          Search copy-ready call openers, demo follow-ups, and objection responses by stage.
+        </p>
+      </div>
+
+      <section className="glass rounded-xl p-5 space-y-4">
+        <div className="crm-row">
+          <div><h2 className="font-semibold">{activeWorkspace.name} sales guide</h2><p className="crm-note">Practice a pitch or read a saved guide privately in this tab.</p></div>
+          <label className="relative cursor-pointer rounded-full border border-border bg-white/5 px-4 py-2 text-sm focus-within:ring-2 focus-within:ring-primary">
+            Open saved HTML
+            <input type="file" accept=".html,.htm" className="sr-only" onChange={async e=>{
+              const file=e.target.files?.[0]
+              if(!file)return
+              const template=document.createElement('template')
+              template.innerHTML=await file.text()
+              const doc=template.content
+              doc.querySelectorAll('style,script,noscript').forEach(el=>el.remove())
+              setSaved(doc.textContent?.trim() || 'No readable text found.')
+              setGuide(3)
+            }}/>
+          </label>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {[BookOpen,Speech,MessagesSquare].map((Icon,i)=>
+            <button key={i} onClick={()=>setGuide(guide===i?-1:i)} aria-expanded={guide===i} className="glass glass-action rounded-xl flex items-center gap-4 p-4 text-left">
+              <Icon size={20} className="shrink-0 text-primary"/>
+              <span><strong className="text-sm">{['Overview','Pitchbook','Q&A'][i]}</strong>
+                <span className="block crm-note">{['Selling points and buyer priorities','Call openers and follow-ups','Objections and closing responses'][i]}</span>
+              </span>
+            </button>)}
+        </div>
+        {guide>=0 && <div className="border-t border-border pt-4 text-sm leading-relaxed">
+          {guide===0 && <p>{activeWorkspace.id==='aivi-campus-os'?'Ask the placement team about student readiness, placement rates and upcoming recruitment drives. Use the walkthrough to connect interview practice to their next hiring cycle.':'Identify the decision maker, scope, review timeline and reporting requirements before proposing a plan.'}</p>}
+          {(guide===1 || guide===2) && scripts.filter((_,i)=>guide===1?i<2:i>=2).map(item=><p className="mb-3" key={item.id}><strong className="block text-primary">{item.title}</strong>{item.body}</p>)}
+          {guide===3 && <div><Button variant="outline" size="sm" onClick={()=>{setGuide(-1);setSaved('')}}>Close guide</Button><p className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words">{saved}</p></div>}
+        </div>}
+      </section>
+      {activeWorkspace.id==='aivi-campus-os' && <section className="glass rounded-xl p-5">
+        <p className="crm-note">Annual campus pricing</p><h2 className="text-2xl font-bold">₹200 + GST</h2>
+        <p className="crm-note">Per student per year. Confirm the student count after the demo. Plan prices below are the CRM estimates.</p>
+      </section>}
+      {/* Search & Stage Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-border bg-card p-3.5 shadow-2xs">
+        <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <Search
+            size={16}
+            strokeWidth={1.5}
+            className="absolute left-3 top-2.5 text-muted-foreground"
+          />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search scripts, objections, pricing..."
+            className="h-9 w-full rounded-[10px] border border-input bg-muted/40 pl-9 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {['ALL', 'Stage 1–2', 'Stage 5–6', 'Objection handling'].map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => {
+                setStageChip(chip)
+                if (stageParam) setSearchParams({})
+              }}
+              className={cn(
+                'h-8 rounded-[10px] border px-3 text-[12px] font-medium transition-colors cursor-pointer',
+                stageChip === chip
+                  ? 'border-primary/25 bg-secondary text-primary'
+                  : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+              )}
+            >
+              {chip === 'ALL' ? 'All stages' : chip}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Plans Reference: Default Plan Highlighted with Gradient */}
@@ -118,12 +221,13 @@ export function PlaybookPage() {
 
       {/* Copy-Only Scripts */}
       <motion.div
+        data-stagger=""
         variants={staggerContainerVariants}
         initial="hidden"
         animate="visible"
         className="grid grid-cols-1 gap-4 lg:grid-cols-3"
       >
-        {scripts.map((s) => (
+        {filteredScripts.map((s) => (
           <motion.div
             key={s.id}
             variants={cardRiseVariants}

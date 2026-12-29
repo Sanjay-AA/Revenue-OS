@@ -2,7 +2,7 @@ export type UserRole = 'Admin' | 'Associate'
 
 export type WorkspaceId = 'aivi-campus-os' | 'hackmywebsite-io'
 
-export type StageId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export type StageId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
 export interface StageDefinition {
   id: StageId
@@ -48,7 +48,20 @@ export interface LeadContact {
   isPrimary?: boolean
 }
 
+export interface Appointment {
+  id: string
+  title: string
+  start: string
+  link?: string
+  leadId?: string
+  workspaceId: WorkspaceId
+}
+
 export interface Lead {
+  demoStart?: string
+  demoLink?: string
+  demoCompleted?: boolean
+  students?: number
   id: string
   workspaceId: WorkspaceId
   college: string
@@ -99,6 +112,7 @@ export interface CallLog {
   nextStepOwner: string
   nextStepDueDate: string
   notInterestedReason?: string
+  stageAfter?: StageId
   demoDateTime?: string
 }
 

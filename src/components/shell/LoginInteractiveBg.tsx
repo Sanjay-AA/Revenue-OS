@@ -181,7 +181,7 @@ export function LoginInteractiveBg({ offset }: LoginInteractiveBgProps) {
             <FileSignature
               size={16}
               strokeWidth={1.75}
-              className={mouSigned ? 'text-emerald-500' : 'text-pink-500'}
+              className={mouSigned ? 'text-emerald-500' : 'text-primary'}
             />
             <span>{mouSigned ? 'MOU Signed ✓' : 'MOU Ready · Tap to sign'}</span>
           </motion.button>
