@@ -76,7 +76,7 @@ export function AppShell() {
     setMobileMenuOpen(false)
     setCommandOpen(false)
     setLoginPassword('••••••••••••')
-    navigate('/pipeline', {replace:true})
+    navigate('/dashboard', {replace:true})
   }
 
   return (
